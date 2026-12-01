@@ -1,0 +1,53 @@
+# docker-compose.yml: starts PATCH's supporting services with one command.
+#
+#   docker compose up -d db redis      start only the database + Redis (normal dev)
+#   docker compose up -d --build       also build and run the backend in a container
+#   docker compose ps                  what's running?
+#   docker compose logs -f backend     follow the backend's logs
+#   docker compose down                stop everything (data is kept)
+#   docker compose down -v             stop AND delete the database data
+#
+# The frontend is NOT in here: run it with `npm run dev`, which reloads faster
+# on Windows than running inside a container.
+
+services:
+  db:
+    # Postgres 17 with the pgvector extension pre-installed (we need it from Step 4).
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: patch
+      POSTGRES_PASSWORD: patch # local-only password; never reuse it anywhere real
+      POSTGRES_DB: patch
+    ports:
+      - "5432:5432" # your machine's port 5432 -> the container's port 5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data # keep data when the container restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U patch -d patch"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    # Redis = fast in-memory store. From Step 4 it queues background jobs (repo indexing).
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  backend:
+    build: ./backend
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      # Inside Docker's network the database's hostname is "db", not "localhost".
+      DATABASE_URL: postgresql+asyncpg://patch:patch@db:5432/patch
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles: ["full"] # only starts with: docker compose --profile full up
+
+volumes:
+  pgdata:

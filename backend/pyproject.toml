@@ -1,0 +1,41 @@
+# pyproject.toml: the Python equivalent of package.json.
+# It lists the project's dependencies and tool settings. `uv sync` reads it,
+# creates a virtual environment in backend/.venv and installs everything.
+# `uv.lock` (generated) pins exact versions so every machine gets the same ones.
+
+[project]
+name = "patch-backend"
+version = "0.1.0"
+description = "PATCH backend: FastAPI service that diagnoses broken API integrations"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.115",   # web framework (+ uvicorn server, httpx, etc.)
+    "pydantic-settings>=2.6",     # reads config from environment variables / .env
+    "sqlalchemy[asyncio]>=2.0",   # talks to the database using Python classes
+    "asyncpg>=0.30",              # the actual PostgreSQL driver (async)
+    "alembic>=1.14",              # database migrations (versioned schema changes)
+    "pyjwt[crypto]>=2.10",        # verifies Supabase login tokens (JWTs)
+]
+
+[dependency-groups]
+# Only needed while developing/testing, not in production.
+dev = [
+    "pytest>=8.3",
+    "aiosqlite>=0.20",  # lets tests use a throwaway SQLite DB instead of Postgres
+    "ruff>=0.8",        # linter + formatter
+]
+
+[tool.uv]
+package = false  # this is an app, not a library we publish
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F = classic errors, I = import sorting, B = common bugs, UP = modern syntax
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

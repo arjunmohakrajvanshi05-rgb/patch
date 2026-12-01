@@ -1,0 +1,6 @@
+# Windows uses CRLF line endings, Linux/macOS use LF. Mixed endings cause noisy
+# diffs and can break shell scripts inside Linux containers. Store everything as LF.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
